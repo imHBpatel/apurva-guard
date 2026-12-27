@@ -1,6 +1,12 @@
 # Apurva Guard
 
+[![CI](https://github.com/imHBpatel/apurva-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/imHBpatel/apurva-guard/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/badge/release-v0.1.0-f59e0b)](https://github.com/imHBpatel/apurva-guard/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
+
 **Instant permission audits & secret / injection / supply-chain checks for Python, JavaScript/TypeScript, and `package.json` repos — zero dependencies.**
+
+> Companion tool to the [**Apurva programming language**](https://github.com/imHBpatel/apurva) — bringing capability manifests and taint/secret checks directly to the Python & JS projects you already run today.
 
 No new language to learn. Drop it into any existing codebase, AI-generated folder, or GitHub repo in 10 seconds to see:
 1. **What permissions the code actually uses** (`net("api.example.com")`, `fs.read`, `fs.write`, `shell`, `env`, `db`, `exec`)
@@ -21,7 +27,7 @@ No new language to learn. Drop it into any existing codebase, AI-generated folde
 Requires **Python 3.10+** (zero external dependencies).
 
 ```bash
-git clone https://github.com/<your-username>/apurva-guard.git
+git clone https://github.com/imHBpatel/apurva-guard.git
 cd apurva-guard
 pip install -e .
 
