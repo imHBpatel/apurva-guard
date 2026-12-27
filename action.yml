@@ -1,0 +1,39 @@
+name: "Apurva Guard"
+description: "Permission audits & secret/injection/supply-chain scanning for Python, JS/TS, and npm repos."
+branding:
+  icon: "shield"
+  color: "orange"
+
+inputs:
+  path:
+    description: "Directory or file to scan"
+    required: false
+    default: "."
+  format:
+    description: "Output format: text, json, markdown, or sarif"
+    required: false
+    default: "text"
+  fail-on:
+    description: "Fail the workflow at severity: critical, high, medium, low, or none"
+    required: false
+    default: "high"
+  output:
+    description: "Optional output file path"
+    required: false
+    default: ""
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Run Apurva Guard
+      shell: bash
+      run: |
+        args=("${{ inputs.path }}" --format "${{ inputs.format }}" --fail-on "${{ inputs.fail-on }}")
+        if [ -n "${{ inputs.output }}" ]; then
+          args+=(-o "${{ inputs.output }}")
+        fi
+        PYTHONPATH="${{ github.action_path }}" python3 -m apurva_guard scan "${args[@]}"
