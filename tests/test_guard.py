@@ -137,6 +137,27 @@ class TestApurvaGuard(unittest.TestCase):
         ids = {f.rule_id for f in report.findings}
         self.assertIn("AG-PATH-001", ids)
 
+    def test_exclude_and_safe_subprocess_yaml(self) -> None:
+        report = self._scan_files(
+            {
+                "safe.py": (
+                    "import subprocess, yaml\n"
+                    "subprocess.run(['echo', 'hi'], shell=False)\n"
+                    "data = yaml.safe_load('a: 1')\n"
+                ),
+                "tests/bad_fixture.py": "eval('1+1')\n",
+            }
+        )
+        # Scanning everything catches eval in tests/bad_fixture.py
+        self.assertEqual(len(report.findings), 1)
+        # Excluding `tests` yields clean Grade A
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "safe.py").write_text("import subprocess\nsubprocess.run(['echo', 'hi'], shell=False)\n", encoding="utf-8")
+            (root / "tests").mkdir()
+            (root / "tests" / "bad.py").write_text("eval('1+1')\n", encoding="utf-8")
+            self.assertEqual(main(["scan", str(root), "--exclude", "tests", "--fail-on", "high"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

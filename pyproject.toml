@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "apurva-guard"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-dependency permission auditor & secret/injection/supply-chain scanner for Python, JS/TS, and npm repos."
 readme = "README.md"
 license = {text = "MIT"}

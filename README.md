@@ -1,7 +1,7 @@
 # Apurva Guard
 
 [![CI](https://github.com/imHBpatel/apurva-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/imHBpatel/apurva-guard/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.1.0-f59e0b)](https://github.com/imHBpatel/apurva-guard/releases)
+[![Release](https://img.shields.io/badge/release-v0.2.0-f59e0b)](https://github.com/imHBpatel/apurva-guard/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
 **Instant permission audits & secret / injection / supply-chain checks for Python, JavaScript/TypeScript, and `package.json` repos — zero dependencies.**
@@ -56,9 +56,10 @@ Capabilities  : env("OPENAI_API_KEY"), exec, net("evil.example"), shell
 ## Output Formats
 
 ```bash
-apurva-guard scan . --format text       # Clean terminal report (default)
-apurva-guard scan . --format markdown   # Paste into PR comments or README
-apurva-guard scan . --format json       # Automation & CI scripts
+apurva-guard scan . --exclude tests,fixtures   # Skip test/fixture folders
+apurva-guard scan . --format text              # Clean terminal report (default)
+apurva-guard scan . --format markdown          # Paste into PR comments or README
+apurva-guard scan . --format json              # Automation & CI scripts
 apurva-guard scan . --format sarif -o results.sarif   # GitHub Security tab
 ```
 
@@ -69,9 +70,10 @@ Control CI exit code with `--fail-on critical|high|medium|low|none` (default: `h
 ## Drop Into Any GitHub Repo (5 Lines)
 
 ```yaml
-- uses: imHBpatel/apurva-guard@v0.1.0
+- uses: imHBpatel/apurva-guard@v0.2.0
   with:
     path: "."
+    exclude: "tests"
     format: "markdown"
     fail-on: "high"
 ```
@@ -82,5 +84,5 @@ Control CI exit code with `--fail-on critical|high|medium|low|none` (default: `h
 - Static heuristic + Python AST scanner — **not** a replacement for full dynamic sandboxing, dependency CVE databases (like `pip-audit` / `npm audit`), or manual review on critical systems.
 - JavaScript/TypeScript scanning uses fast line-based pattern analysis rather than a full TS AST parser (planned for v0.2).
 
-## License
-MIT — see [LICENSE](LICENSE).
+## Contributing, Security & License
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [LICENSE](LICENSE) (MIT).

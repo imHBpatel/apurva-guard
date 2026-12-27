@@ -35,6 +35,11 @@ def main(argv: Optional[list[str]] = None) -> int:
         default="high",
         help="Exit with code 1 if any finding meets or exceeds this severity (default: high)",
     )
+    scan_p.add_argument(
+        "--exclude",
+        default="",
+        help="Comma-separated directory or file names to skip (e.g. tests,fixtures)",
+    )
     scan_p.add_argument("-o", "--output", type=Path, default=None, help="Write report to a file instead of stdout")
 
     args = parser.parse_args(argv)
@@ -43,7 +48,8 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(f"Error: Path not found: {target}", file=sys.stderr)
         return 2
 
-    report = scan_path(target)
+    excludes = {p.strip() for p in args.exclude.split(",") if p.strip()}
+    report = scan_path(target, excludes=excludes)
 
     if args.format == "json":
         rendered = format_json(report)

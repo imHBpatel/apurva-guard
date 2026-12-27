@@ -27,23 +27,25 @@ JS_EXTS = {".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"}
 MAX_FILE_BYTES = 2 * 1024 * 1024  # 2 MB cap per file
 
 
-def _iter_files(target: Path):
+def _iter_files(target: Path, excludes: set[str]):
     if target.is_file():
         yield target
         return
+    skip = SKIP_DIRS | excludes
     for path in sorted(target.rglob("*")):
         if not path.is_file():
             continue
-        if any(part in SKIP_DIRS for part in path.relative_to(target).parts):
+        if any(part in skip for part in path.relative_to(target).parts):
             continue
         yield path
 
 
-def scan_path(target: Path) -> ScanReport:
+def scan_path(target: Path, *, excludes: set[str] | None = None) -> ScanReport:
     report = ScanReport(target=str(target))
     base = target.parent if target.is_file() else target
+    exclude_set = excludes or set()
 
-    for path in _iter_files(target):
+    for path in _iter_files(target, exclude_set):
         ext = path.suffix.lower()
         name = path.name.lower()
         if ext not in PY_EXTS and ext not in JS_EXTS and name != "package.json":
