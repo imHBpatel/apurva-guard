@@ -1,3 +1,3 @@
-"""Apurva Guard — Permission audits & secret/injection/supply-chain guardrails for real Python, JS/TS, and npm repos."""
+"""Apurva Guard — Permission audits & secret/injection/supply-chain/AI-ML guardrails."""
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

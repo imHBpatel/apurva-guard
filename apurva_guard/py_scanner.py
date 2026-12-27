@@ -284,20 +284,77 @@ def scan_python(file_label: str, source: str) -> tuple[list[CapabilityUse], list
                     fix="Replace dynamic execution with explicit mappings, `ast.literal_eval`, or safe parsers.",
                 )
             )
-        if name in ("pickle.loads", "pickle.load"):
+        if name in ("pickle.loads", "pickle.load", "dill.load", "dill.loads", "cloudpickle.load", "cloudpickle.loads", "joblib.load"):
             caps.append(CapabilityUse("exec", file_label, ln, f"{name}()"))
             findings.append(
                 Finding(
-                    rule_id="AG-DESER-001",
+                    rule_id="AG-DESER-001" if name.startswith("pickle") else "AG-ML-002",
                     severity="HIGH",
-                    title="Unsafe Deserialization (`pickle`)",
+                    title=f"Unsafe ML/Pickle Deserialization (`{name}`)",
                     file=file_label,
                     line=ln,
                     snippet=snippet(ln),
-                    message=f"`{name}` can execute arbitrary code when loading untrusted data.",
-                    fix="Use JSON (`json.loads`) for untrusted inputs instead of pickle.",
+                    message=f"`{name}` uses pickle-based deserialization and can execute arbitrary code on untrusted files.",
+                    fix="Use `safetensors` or JSON for untrusted model/data files.",
                 )
             )
+        if name == "torch.load":
+            has_weights_only = any(
+                kw.arg == "weights_only" and isinstance(kw.value, ast.Constant) and kw.value.value is True
+                for kw in node.keywords
+            )
+            if not has_weights_only:
+                caps.append(CapabilityUse("exec", file_label, ln, "torch.load()"))
+                findings.append(
+                    Finding(
+                        rule_id="AG-ML-001",
+                        severity="HIGH",
+                        title="Unsafe PyTorch Checkpoint Load (`torch.load`)",
+                        file=file_label,
+                        line=ln,
+                        snippet=snippet(ln),
+                        message="`torch.load(...)` without `weights_only=True` can execute arbitrary code via pickle.",
+                        fix="Pass `weights_only=True` (or use `safetensors`).",
+                    )
+                )
+        if name in ("numpy.load", "np.load"):
+            allow_pickle = any(
+                kw.arg == "allow_pickle" and isinstance(kw.value, ast.Constant) and kw.value.value is True
+                for kw in node.keywords
+            )
+            if allow_pickle:
+                caps.append(CapabilityUse("exec", file_label, ln, f"{name}(allow_pickle=True)"))
+                findings.append(
+                    Finding(
+                        rule_id="AG-ML-002",
+                        severity="HIGH",
+                        title="Unsafe NumPy Load (`allow_pickle=True`)",
+                        file=file_label,
+                        line=ln,
+                        snippet=snippet(ln),
+                        message=f"`{name}(..., allow_pickle=True)` can execute arbitrary code on untrusted `.npy`/`.npz` files.",
+                        fix="Set `allow_pickle=False` when loading external arrays.",
+                    )
+                )
+        if name.endswith(".from_pretrained"):
+            trust_remote = any(
+                kw.arg == "trust_remote_code" and isinstance(kw.value, ast.Constant) and kw.value.value is True
+                for kw in node.keywords
+            )
+            if trust_remote:
+                caps.append(CapabilityUse("exec", file_label, ln, "from_pretrained(trust_remote_code=True)"))
+                findings.append(
+                    Finding(
+                        rule_id="AG-ML-003",
+                        severity="HIGH",
+                        title="Remote Model Code Execution (`trust_remote_code=True`)",
+                        file=file_label,
+                        line=ln,
+                        snippet=snippet(ln),
+                        message="`trust_remote_code=True` downloads and executes arbitrary Python code from a model repository.",
+                        fix="Pin a verified commit `revision=\"...\"` or avoid `trust_remote_code=True`.",
+                    )
+                )
         if name == "yaml.load":
             has_safe_loader = any(
                 kw.arg == "Loader" and "Safe" in _dotted_name(kw.value)

@@ -158,6 +158,55 @@ class TestApurvaGuard(unittest.TestCase):
             (root / "tests" / "bad.py").write_text("eval('1+1')\n", encoding="utf-8")
             self.assertEqual(main(["scan", str(root), "--exclude", "tests", "--fail-on", "high"]), 0)
 
+    def test_ai_ml_unsafe_and_safe_loads(self) -> None:
+        bad = self._scan_files(
+            {
+                "train.py": (
+                    "import torch, joblib, numpy as np\n"
+                    "m = torch.load('ckpt.pt')\n"
+                    "j = joblib.load('model.pkl')\n"
+                    "a = np.load('arr.npy', allow_pickle=True)\n"
+                    "hf = AutoModel.from_pretrained('org/model', trust_remote_code=True)\n"
+                )
+            }
+        )
+        ids = {f.rule_id for f in bad.findings}
+        self.assertIn("AG-ML-001", ids)
+        self.assertIn("AG-ML-002", ids)
+        self.assertIn("AG-ML-003", ids)
+
+        safe = self._scan_files(
+            {
+                "safe_train.py": (
+                    "import torch, numpy as np\n"
+                    "m = torch.load('ckpt.pt', weights_only=True)\n"
+                    "a = np.load('arr.npy', allow_pickle=False)\n"
+                )
+            }
+        )
+        self.assertEqual(len(safe.findings), 0)
+
+    def test_mcp_config_audits(self) -> None:
+        report = self._scan_files(
+            {
+                "mcp.json": json.dumps(
+                    {
+                        "mcpServers": {
+                            "unpinned": {"command": "npx", "args": ["-y", "some-mcp-server"], "env": {"API_KEY": "real-hardcoded-val"}},
+                            "insecure_http": {"url": "http://remote-mcp.example/sse"},
+                            "pinned_ok": {"command": "npx", "args": ["-y", "good-mcp@1.2.3"], "env": {"API_KEY": "${API_KEY}"}},
+                        }
+                    }
+                )
+            }
+        )
+        ids = {f.rule_id for f in report.findings}
+        self.assertIn("AG-MCP-001", ids)
+        self.assertIn("AG-MCP-002", ids)
+        self.assertIn("AG-MCP-003", ids)
+        self.assertIn('net("remote-mcp.example")', report.unique_capabilities)
+        self.assertIn("shell", report.unique_capabilities)
+
 
 if __name__ == "__main__":
     unittest.main()

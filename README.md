@@ -1,7 +1,7 @@
 # Apurva Guard
 
 [![CI](https://github.com/imHBpatel/apurva-guard/actions/workflows/ci.yml/badge.svg)](https://github.com/imHBpatel/apurva-guard/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/badge/release-v0.2.0-f59e0b)](https://github.com/imHBpatel/apurva-guard/releases)
+[![Release](https://img.shields.io/badge/release-v0.3.0-f59e0b)](https://github.com/imHBpatel/apurva-guard/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
 **Instant permission audits & secret / injection / supply-chain checks for Python, JavaScript/TypeScript, and `package.json` repos — zero dependencies.**
@@ -15,6 +15,8 @@ No new language to learn. Drop it into any existing codebase, AI-generated folde
    - Potential secret leaks to logs or outbound HTTP requests
    - SQL injection (respects safe parameterized `?` / `%s` queries)
    - Shell / command injection & unsafe `eval` / `pickle` / `yaml.load`
+   - **AI/ML risks:** unsafe `torch.load` (missing `weights_only=True`), `joblib.load`, `numpy.load(allow_pickle=True)`, `from_pretrained(..., trust_remote_code=True)`
+   - **MCP (`mcp.json`) configs:** unpinned `npx`/`uvx` servers, plaintext `http://` remote servers, hardcoded API keys in `env`
    - Obfuscated supply-chain malware (`base64 + exec + net`)
    - Risky `npm` lifecycle scripts (`preinstall` / `postinstall` calling `curl`, `bash`, `powershell`, etc.)
    - References to `.env`, `~/.ssh`, `~/.aws/credentials`, `id_rsa`, `/etc/passwd`
@@ -70,7 +72,7 @@ Control CI exit code with `--fail-on critical|high|medium|low|none` (default: `h
 ## Drop Into Any GitHub Repo (5 Lines)
 
 ```yaml
-- uses: imHBpatel/apurva-guard@v0.2.0
+- uses: imHBpatel/apurva-guard@v0.3.0
   with:
     path: "."
     exclude: "tests"

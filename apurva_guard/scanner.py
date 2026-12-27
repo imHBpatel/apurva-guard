@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from .js_scanner import scan_js, scan_package_json
+from .mcp_scanner import is_mcp_config_name, scan_mcp_config
 from .models import ScanReport
 from .py_scanner import scan_python
 
@@ -48,7 +49,7 @@ def scan_path(target: Path, *, excludes: set[str] | None = None) -> ScanReport:
     for path in _iter_files(target, exclude_set):
         ext = path.suffix.lower()
         name = path.name.lower()
-        if ext not in PY_EXTS and ext not in JS_EXTS and name != "package.json":
+        if ext not in PY_EXTS and ext not in JS_EXTS and name != "package.json" and not is_mcp_config_name(name):
             continue
         try:
             if path.stat().st_size > MAX_FILE_BYTES:
@@ -68,6 +69,12 @@ def scan_path(target: Path, *, excludes: set[str] | None = None) -> ScanReport:
                 report.parse_errors.append(err)
         elif name == "package.json":
             caps, finds, err = scan_package_json(rel, source)
+            report.capabilities.extend(caps)
+            report.findings.extend(finds)
+            if err:
+                report.parse_errors.append(err)
+        elif is_mcp_config_name(name):
+            caps, finds, err = scan_mcp_config(rel, source)
             report.capabilities.extend(caps)
             report.findings.extend(finds)
             if err:
